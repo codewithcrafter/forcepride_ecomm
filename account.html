@@ -2,10 +2,12 @@
 <html lang="en-IN">
   <head>
     <meta charset="utf-8" />
+    <base href="/forcepride/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="ForcesPride storefront preview" />
     <meta name="robots" content="noindex,nofollow" />
     <title>Account | ForcesPride</title>
+    <link rel="canonical" href="/forcepride/account" />
     <link rel="stylesheet" href="css/fonts.css" />
     <link rel="stylesheet" href="css/base.css" />
     <link rel="stylesheet" href="css/home.css" />
@@ -20,27 +22,25 @@
     <main id="content" tabindex="-1">
       <div class="pagehead">
         <div class="shell">
-          <div class="bread"><a href="index.html">Home</a> / My Account</div>
+          <div class="bread"><a href="./">Home</a> / My Account</div>
           <h1>My Account</h1>
         </div>
       </div>
 
-      <form class="page-form" data-form="account">
-        <h2>Account preview</h2>
-        <div class="note">
-          Real authentication is not connected. This demonstration does not ask
-          for a password.
+      <form class="page-form" data-form="account" id="fp-account-form">
+        <h2>Sign in to your account</h2>
+        <div id="fp-account-body">
+          <label for="acc-email">Email</label>
+          <input id="acc-email" name="email" type="email" required placeholder="you@example.com" />
+          <label for="acc-pass">Password</label>
+          <input id="acc-pass" name="password" type="password" required placeholder="Enter password" />
+          <button class="btn" type="submit">Sign In</button>
         </div>
-        <label>Demo email</label
-        ><input type="email" required placeholder="demo@example.com" /><button
-          class="btn"
-        >
-          Preview account
-        </button>
         <p id="form-result" role="status"></p>
         <p>
-          <a href="wishlist.html">My wishlist</a> ·
-          <a href="track.html">Track an order</a>
+          <a href="#" id="fp-toggle-auth">New customer? Create an account</a> ·
+          <a href="wishlist">My wishlist</a> ·
+          <a href="track">Track an order</a>
         </p>
       </form>
     </main>

@@ -181,6 +181,14 @@
 }
 
 /* Respect reduced motion */
+@media (max-width: 760px) {
+  .reveal-on-scroll {
+    opacity: 1;
+    transform: none;
+    transition: none;
+    will-change: auto;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto !important;

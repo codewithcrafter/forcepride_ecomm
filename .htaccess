@@ -1,0 +1,43 @@
+DirectoryIndex index.html index.php
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+
+# Skip admin/ and api/ from clean-URL redirects
+RewriteCond %{REQUEST_URI} !/(admin|api)/ [NC]
+RewriteCond %{THE_REQUEST} \s/+(.*/)?index\.html([\s?]|$) [NC]
+RewriteRule ^ /%1 [R=301,L]
+
+# Redirect ?id=slug on category/product/article (.html or clean) -> /kind/slug (301)
+RewriteCond %{REQUEST_URI} !/(admin|api)/ [NC]
+RewriteCond %{THE_REQUEST} \s/+(.*/)?(category|product|article)(?:\.html)?\?id=([a-zA-Z0-9_-]+)(?:&|\s|$) [NC]
+RewriteRule ^ /%1%2/%3? [R=301,L]
+
+# Redirect *.html -> clean URL (301)
+RewriteCond %{REQUEST_URI} !/(admin|api)/ [NC]
+RewriteCond %{THE_REQUEST} \s/+(.*/)?([a-zA-Z0-9_-]+)\.html([\s?]|$) [NC]
+RewriteRule ^ /%1%2 [R=301,L,QSA]
+
+# Redirect GET login.php / register.php -> /login / /register (301, storefront only)
+RewriteCond %{REQUEST_URI} !/(admin|api)/ [NC]
+RewriteCond %{REQUEST_METHOD} =GET
+RewriteCond %{THE_REQUEST} \s/+(.*/)?(login|register)\.php([\s?]|$) [NC]
+RewriteRule ^ /%1%2 [R=301,L,QSA]
+
+# Path-based dynamic routes (internal rewrite)
+RewriteRule ^category/([a-zA-Z0-9_-]+)/?$ category.html?id=$1 [L,QSA]
+RewriteRule ^product/([a-zA-Z0-9_-]+)/?$ product.html?id=$1 [L,QSA]
+RewriteRule ^article/([a-zA-Z0-9_-]+)/?$ article.html?id=$1 [L,QSA]
+RewriteRule ^search/([^/]+)/?$ search.html?q=$1 [L,QSA]
+
+# Static clean URLs -> .html or .php
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME}.html -f
+RewriteRule ^([a-zA-Z0-9_-]+)/?$ $1.html [L,QSA]
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME}.php -f
+RewriteRule ^([a-zA-Z0-9_-]+)/?$ $1.php [L,QSA]
+</IfModule>

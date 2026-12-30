@@ -16,11 +16,13 @@
 }
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 body {
   margin: 0;
   background: white;
   color: var(--ink);
+  overflow-x: clip;
   font:
     400 16px/1.55 Inter,
     Arial,
@@ -57,7 +59,12 @@ select:focus-visible {
 }
 img {
   max-width: 100%;
+  height: auto;
   display: block;
+}
+.product-photo,
+.hero-pic {
+  aspect-ratio: 1 / 1;
 }
 .shell {
   max-width: 1520px;
@@ -269,37 +276,23 @@ img {
   display: grid;
   place-items: center;
 }
-/* Sticky compact header & smooth mega-menu */
+/* Sticky navigation bar; announcement and main header scroll naturally */
 #header {
+  display: contents;
+}
+.navwrap {
   position: sticky;
   top: 0;
   z-index: 800;
-  background: #fff;
-  transition: box-shadow 0.25s ease;
-}
-#header.is-scrolled {
-  box-shadow: 0 6px 24px rgba(18, 34, 55, 0.08);
-}
-#header.is-scrolled .notice {
-  display: none;
-}
-#header.is-scrolled .top {
-  padding-top: 8px;
-  padding-bottom: 8px;
-}
-#header.is-scrolled .nav {
-  min-height: 48px;
-}
-.navwrap {
   background: #e8e8e8;
   border-top: 1px solid #eee;
+  box-shadow: 0 2px 10px rgba(18, 34, 55, 0.06);
 }
 .nav {
   display: flex;
   align-items: center;
   gap: 24px;
   min-height: 58px;
-  transition: min-height 0.2s ease;
 }
 .nav a,
 .nav summary {

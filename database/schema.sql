@@ -1,0 +1,188 @@
+-- FORCEPRIDE E-Commerce & Admin Panel Database Schema
+-- Uses existing database `forcepride`. All tables start empty.
+
+CREATE TABLE IF NOT EXISTS admin_users (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(60) NOT NULL UNIQUE,
+    email VARCHAR(120) NOT NULL UNIQUE,
+    full_name VARCHAR(120) NOT NULL DEFAULT '',
+    password_hash VARCHAR(255) NOT NULL,
+    role ENUM('super_admin', 'manager', 'editor') NOT NULL DEFAULT 'super_admin',
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    last_login_at DATETIME NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS categories (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    slug VARCHAR(100) NOT NULL UNIQUE,
+    name VARCHAR(120) NOT NULL,
+    short_code VARCHAR(20) NOT NULL DEFAULT '',
+    category_type ENUM('product_type', 'force_group', 'profession') NOT NULL DEFAULT 'product_type',
+    description TEXT NULL,
+    image VARCHAR(255) NOT NULL DEFAULT '',
+    tile_index INT NOT NULL DEFAULT 0,
+    sort_order INT NOT NULL DEFAULT 0,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS products (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    slug VARCHAR(140) NOT NULL UNIQUE,
+    sku VARCHAR(60) NOT NULL UNIQUE,
+    title VARCHAR(200) NOT NULL,
+    category_id INT UNSIGNED NULL,
+    group_name VARCHAR(100) NOT NULL DEFAULT 'Indian Army',
+    type_key VARCHAR(60) NOT NULL DEFAULT 'caps',
+    price DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    sale_price DECIMAL(10,2) NULL,
+    old_price DECIMAL(10,2) NULL,
+    stock_qty INT NOT NULL DEFAULT 0,
+    low_stock_threshold INT NOT NULL DEFAULT 5,
+    badge VARCHAR(50) NOT NULL DEFAULT '',
+    short_desc TEXT NULL,
+    description TEXT NULL,
+    image VARCHAR(255) NOT NULL DEFAULT '',
+    tile_index INT NOT NULL DEFAULT 0,
+    status ENUM('active', 'draft', 'out_of_stock') NOT NULL DEFAULT 'active',
+    is_featured TINYINT(1) NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_products_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS product_images (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    product_id INT UNSIGNED NOT NULL,
+    image_path VARCHAR(255) NOT NULL,
+    sort_order INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_product_images_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS customers (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    full_name VARCHAR(140) NOT NULL,
+    email VARCHAR(140) NOT NULL UNIQUE,
+    phone VARCHAR(30) NOT NULL DEFAULT '',
+    address TEXT NULL,
+    city VARCHAR(80) NOT NULL DEFAULT '',
+    state VARCHAR(80) NOT NULL DEFAULT '',
+    postal_code VARCHAR(20) NOT NULL DEFAULT '',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS orders (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    order_number VARCHAR(40) NOT NULL UNIQUE,
+    customer_id INT UNSIGNED NULL,
+    customer_name VARCHAR(140) NOT NULL,
+    customer_email VARCHAR(140) NOT NULL,
+    customer_phone VARCHAR(30) NOT NULL DEFAULT '',
+    shipping_address TEXT NOT NULL,
+    postal_code VARCHAR(20) NOT NULL DEFAULT '',
+    subtotal DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    discount_amount DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    shipping_amount DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    total_amount DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    coupon_code VARCHAR(50) NOT NULL DEFAULT '',
+    payment_method VARCHAR(50) NOT NULL DEFAULT 'COD',
+    payment_status ENUM('pending', 'paid', 'failed', 'refunded') NOT NULL DEFAULT 'pending',
+    order_status ENUM('pending', 'processing', 'shipped', 'delivered', 'cancelled') NOT NULL DEFAULT 'pending',
+    notes TEXT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_orders_customer FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS order_items (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    order_id INT UNSIGNED NOT NULL,
+    product_id INT UNSIGNED NULL,
+    product_slug VARCHAR(140) NOT NULL DEFAULT '',
+    product_title VARCHAR(200) NOT NULL,
+    sku VARCHAR(60) NOT NULL DEFAULT '',
+    unit_price DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    quantity INT NOT NULL DEFAULT 1,
+    line_total DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    CONSTRAINT fk_order_items_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+    CONSTRAINT fk_order_items_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS banners (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(180) NOT NULL,
+    subtitle VARCHAR(255) NOT NULL DEFAULT '',
+    eyebrow VARCHAR(120) NOT NULL DEFAULT '',
+    cta_text VARCHAR(80) NOT NULL DEFAULT 'Shop collection',
+    target_link VARCHAR(255) NOT NULL DEFAULT 'caps',
+    banner_type ENUM('hero', 'promotional') NOT NULL DEFAULT 'hero',
+    image VARCHAR(255) NOT NULL DEFAULT '',
+    tile_index INT NOT NULL DEFAULT 0,
+    sort_order INT NOT NULL DEFAULT 0,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS content_blocks (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    section_key VARCHAR(80) NOT NULL UNIQUE,
+    title VARCHAR(180) NOT NULL DEFAULT '',
+    content MEDIUMTEXT NULL,
+    meta_json TEXT NULL,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS offers (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(160) NOT NULL,
+    coupon_code VARCHAR(50) NULL UNIQUE,
+    discount_type ENUM('percentage', 'fixed') NOT NULL DEFAULT 'percentage',
+    discount_value DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    min_order_amount DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    starts_at DATETIME NULL,
+    ends_at DATETIME NULL,
+    usage_limit INT NULL,
+    used_count INT NOT NULL DEFAULT 0,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS enquiries (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    enquiry_type ENUM('contact', 'newsletter', 'general') NOT NULL DEFAULT 'contact',
+    name VARCHAR(140) NOT NULL DEFAULT '',
+    email VARCHAR(140) NOT NULL,
+    phone VARCHAR(30) NOT NULL DEFAULT '',
+    subject VARCHAR(200) NOT NULL DEFAULT '',
+    message TEXT NULL,
+    status ENUM('new', 'read', 'replied', 'archived') NOT NULL DEFAULT 'new',
+    admin_notes TEXT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS seo_settings (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    page_key VARCHAR(80) NOT NULL UNIQUE,
+    meta_title VARCHAR(200) NOT NULL DEFAULT '',
+    meta_description TEXT NULL,
+    meta_keywords VARCHAR(255) NOT NULL DEFAULT '',
+    og_title VARCHAR(200) NOT NULL DEFAULT '',
+    og_description TEXT NULL,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS site_settings (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    setting_key VARCHAR(80) NOT NULL UNIQUE,
+    setting_value TEXT NULL,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

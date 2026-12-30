@@ -40,7 +40,20 @@ function header() {
       .join(' <span aria-hidden="true">|</span> ') +
     '</div></div><a class="help" href="#/contact">' +
     icon("phone") +
-    '<span>Need help?<strong>Contact ForcesPride</strong></span></a><div class="top-actions"><button class="head-icon" data-action="wishlist" aria-label="Favorites">' +
+    '<span>Need help?<strong>Contact ForcesPride</strong></span></a><div class="top-actions">' +
+    (window.fpCustomer
+      ? '<a class="head-icon" href="account" aria-label="My Account">' +
+        icon("user") +
+        esc(String(window.fpCustomer.full_name || "Account").split(" ")[0]) +
+        '</a><a class="head-icon" href="/forcepride/login?logout=1" aria-label="Logout">' +
+        icon("lock") +
+        "Logout</a>"
+      : '<a class="head-icon" href="/forcepride/login" aria-label="Login">' +
+        icon("user") +
+        'Login</a><a class="head-icon" href="/forcepride/register" aria-label="Register">' +
+        icon("user") +
+        "Register</a>") +
+    '<button class="head-icon" data-action="wishlist" aria-label="Favorites">' +
     icon("heart") +
     '<span class="bubble" id="wish-count">' +
     wishlist.length +

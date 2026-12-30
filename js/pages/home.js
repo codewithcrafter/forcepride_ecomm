@@ -59,8 +59,8 @@ function renderHero() {
         "</h2><p>" +
         x[2] +
         "</p></div>" +
-        photo(x[3], "hero-pic") +
-        '<span class="btn">Shop collection</span></a>'
+        photo(x[3], "hero-pic", x[5] || "") +
+        '<span class="btn">' + esc(x[6] || "Shop collection") + "</span></a>"
       );
     })
     .join("");

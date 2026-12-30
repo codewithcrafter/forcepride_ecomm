@@ -51,7 +51,13 @@ function drawer(kind) {
                 "heart",
               )) +
           "</div>"
-        : '<div class="drawer-head"><h2>Menu</h2><button data-close aria-label="Close">×</button></div><div class="drawer-body"><div class="drawer-links" style="display:grid;gap:2px;margin-bottom:8px"><a href="#/" style="padding:10px 4px;min-height:44px;display:flex;align-items:center;font-weight:600">Home</a><a href="#/shop" style="padding:10px 4px;min-height:44px;display:flex;align-items:center;font-weight:600">Shop All</a><a href="#/collections" style="padding:10px 4px;min-height:44px;display:flex;align-items:center;font-weight:600">All Collections</a><a href="#/contact" style="padding:10px 4px;min-height:44px;display:flex;align-items:center;font-weight:600">Contact</a></div><details class="drawer-acc" open><summary>Categories</summary><div class="drawer-links">' +
+        : '<div class="drawer-head"><h2>Menu</h2><button data-close aria-label="Close">×</button></div><div class="drawer-body"><div class="drawer-links" style="display:grid;gap:2px;margin-bottom:8px"><a href="#/" style="padding:10px 4px;min-height:44px;display:flex;align-items:center;font-weight:600">Home</a><a href="#/shop" style="padding:10px 4px;min-height:44px;display:flex;align-items:center;font-weight:600">Shop All</a><a href="#/collections" style="padding:10px 4px;min-height:44px;display:flex;align-items:center;font-weight:600">All Collections</a><a href="#/contact" style="padding:10px 4px;min-height:44px;display:flex;align-items:center;font-weight:600">Contact</a>' +
+          (window.fpCustomer
+            ? '<a href="account" style="padding:10px 4px;min-height:44px;display:flex;align-items:center;font-weight:600">Account (' +
+              esc(String(window.fpCustomer.full_name || "").split(" ")[0]) +
+              ')</a><a href="/forcepride/login?logout=1" style="padding:10px 4px;min-height:44px;display:flex;align-items:center;font-weight:600">Logout</a>'
+            : '<a href="/forcepride/login" style="padding:10px 4px;min-height:44px;display:flex;align-items:center;font-weight:600">Login</a><a href="/forcepride/register" style="padding:10px 4px;min-height:44px;display:flex;align-items:center;font-weight:600">Register</a>') +
+          '</div><details class="drawer-acc" open><summary>Categories</summary><div class="drawer-links">' +
           typeLinks.map(([t, h]) => link(t, h)).join("") +
           '</div></details><details class="drawer-acc"><summary>Veteran Collections</summary><div class="drawer-links">' +
           forceLinks.map(([t, h]) => link(t, h)).join("") +

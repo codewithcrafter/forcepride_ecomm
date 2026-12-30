@@ -1,4 +1,4 @@
-// Local browser state; replace with API integration later.
+// Customer-isolated cart state synced with MySQL via api/cart.php
 function load(key, fallback) {
   try {
     return JSON.parse(localStorage.getItem("fp-" + key)) ?? fallback;
@@ -11,7 +11,7 @@ function save(key, value) {
     localStorage.setItem("fp-" + key, JSON.stringify(value));
   } catch {}
 }
-let cart = load("cart", {}),
+let cart = {},
   wishlist = load("wishlist", []),
   slide = 0,
   detailQty = 1,
@@ -33,7 +33,6 @@ function toast(msg) {
   toast.timer = setTimeout(() => t.classList.remove("show"), 1800);
 }
 function refresh() {
-  save("cart", cart);
   save("wishlist", wishlist);
   const cEl = $("#cart-count");
   const wEl = $("#wish-count");
@@ -50,9 +49,29 @@ function refresh() {
   const mobLast = $$("#mobilebar a").at(-1);
   if (mobLast) mobLast.innerHTML = icon("cart") + "Cart (" + cartCount() + ")";
 }
+function fpSyncCartServer(action, id, qty) {
+  fetch("api/cart.php", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action, product_slug: id, quantity: qty }),
+  }).catch(() => {});
+}
 function qtyAdd(id, quantity) {
   if (!byId[id]) return;
+  if (!window.fpCustomer) {
+    toast("Please login to add items to your cart");
+    setTimeout(() => {
+      location.href = "/forcepride/login";
+    }, 600);
+    return false;
+  }
   cart[id] = (cart[id] || 0) + quantity;
-  if (cart[id] <= 0) delete cart[id];
+  if (cart[id] <= 0) {
+    delete cart[id];
+    fpSyncCartServer("remove", id, 0);
+  } else {
+    fpSyncCartServer("set", id, cart[id]);
+  }
   refresh();
+  return true;
 }

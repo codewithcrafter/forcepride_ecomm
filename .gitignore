@@ -1,0 +1,4 @@
+
+# Integration secrets & backups
+config/integrations.php
+database/backups/

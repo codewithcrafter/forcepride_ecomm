@@ -41,11 +41,6 @@
         const bar = $(".scroll-progress");
         if (bar) bar.style.transform = `scaleX(${progress})`;
 
-        const headerEl = $("#header");
-        if (headerEl) {
-          headerEl.classList.toggle("is-scrolled", scrollTop > 48);
-        }
-
         const topBtn = $("#scroll-top-btn");
         if (topBtn) {
           topBtn.classList.toggle("visible", scrollTop > 380);

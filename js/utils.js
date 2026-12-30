@@ -39,12 +39,12 @@ const icon = (k) =>
 // URLs support separate HTML pages, using query values for dynamic content.
 function hrefFor(r) {
   r = String(r || "").replace(/^#\/?/, "");
-  if (!r) return "index.html";
+  if (!r) return "./";
   let [kind, ...parts] = r.split("/");
   if (["product", "category", "article"].includes(kind))
-    return kind + ".html?id=" + encodeURIComponent(parts.join("/"));
-  if (kind === "search") return "search.html?q=" + parts.join("/");
-  return kind + ".html";
+    return kind + "/" + encodeURIComponent(parts.join("/"));
+  if (kind === "search") return "search/" + parts.join("/");
+  return kind;
 }
 function rewriteLinks(root = document) {
   root
