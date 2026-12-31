@@ -1,0 +1,167 @@
+name: Deploy ForcesPride static preview
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Build portable static storefront
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, shutil
+          from urllib.parse import quote
+
+          out = Path('_site')
+          out.mkdir(exist_ok=True)
+          pages = {p.stem for p in Path('.').glob('*.html')}
+          allowed = {'.css','.js','.svg','.png','.jpg','.jpeg','.webp','.gif','.ico','.avif','.woff','.woff2','.ttf','.otf','.eot','.mp4','.webm'}
+          for directory in ('assets', 'css', 'js'):
+              for p in Path(directory).rglob('*'):
+                  if p.is_file() and not p.is_symlink() and p.suffix.lower() in allowed:
+                      dest = out / p
+                      dest.parent.mkdir(parents=True, exist_ok=True)
+                      shutil.copyfile(p, dest)
+
+          def portable_link(url):
+              if url.startswith('/forcepride/'):
+                  url = url.removeprefix('/forcepride/')
+              if url.startswith('#/'):
+                  url = url[2:]
+              if url in ('login','register','login.php','register.php'):
+                  return 'account.html'
+              if url == '':
+                  return './'
+              if url in pages:
+                  return url + '.html'
+              kind, sep, value = url.partition('/')
+              if sep and kind in ('category','product','article','search'):
+                  param = 'q' if kind == 'search' else 'id'
+                  return kind + '.html?' + param + '=' + quote(value, safe='%-')
+              return url
+
+          for p in Path('.').glob('*.html'):
+              s = p.read_text(encoding='utf-8')
+              s = re.sub(r'<base\s+href="[^"]*"\s*/?>', '<base href="./">', s)
+              s = re.sub(r'(<a\b[^>]*?\bhref=")([^"]*)(")', lambda m: m[1] + portable_link(m[2]) + m[3], s, flags=re.I|re.S)
+              s = s.replace('/forcepride/login', 'account.html').replace('/forcepride/register', 'account.html').replace('/forcepride/', './')
+              s = s.replace('</head>', '<script src="js/pages-preview.js" defer></script>\n</head>')
+              (out / p.name).write_text(s, encoding='utf-8')
+
+          for p in out.glob('js/**/*.js'):
+              s = p.read_text(encoding='utf-8')
+              s = s.replace('/forcepride/login', 'account.html').replace('/forcepride/register', 'account.html').replace('/forcepride/', './')
+              p.write_text(s, encoding='utf-8')
+          for p in out.glob('css/**/*.css'):
+              s = p.read_text(encoding='utf-8').replace('/forcepride/assets/', '../assets/')
+              p.write_text(s, encoding='utf-8')
+
+          p = out / 'js/utils.js'
+          s = p.read_text(encoding='utf-8')
+          replacement = '''function hrefFor(r) {
+            r = String(r || "").replace(/^#\\/?/, "");
+            if (!r) return "./";
+            const [kind, ...parts] = r.split("/");
+            if (["product","category","article","search"].includes(kind) && parts.length) {
+              const param = kind === "search" ? "q" : "id";
+              let value = parts.join("/");
+              try { value = decodeURIComponent(value); } catch {}
+              return kind + ".html?" + param + "=" + encodeURIComponent(value);
+            }
+            if (["login","register"].includes(kind)) return "account.html";
+            return kind.endsWith(".html") ? kind : kind + ".html";
+          }
+          function rewriteLinks(root = document) {
+            const pages = new Set("""PAGE_LIST""".split(","));
+            root.querySelectorAll("a[href]").forEach(a => {
+              const h = a.getAttribute("href");
+              const first = h.split("/")[0];
+              if (h.startsWith("#/") || pages.has(h) || ["product","category","article","search"].includes(first) && h.includes("/")) {
+                a.setAttribute("href", hrefFor(h));
+              }
+            });
+          }
+          '''
+          replacement = replacement.replace('"""PAGE_LIST"""', '"' + ','.join(sorted(pages)) + '"')
+          s, count = re.subn(r'function hrefFor\(r\)\s*\{.*?(?=function navigate\()', lambda m: replacement, s, count=1, flags=re.S)
+          assert count == 1, 'Route helper not found'
+          p.write_text(s, encoding='utf-8')
+
+          p = out / 'js/app.js'
+          s = p.read_text(encoding='utf-8')
+          s = s.replace('async function fpSyncStorefront() {', 'async function fpSyncStorefront() { return;')
+          s = s.replace('async function fpInitAccountPage() {', 'async function fpInitAccountPage() { return;')
+          p.write_text(s, encoding='utf-8')
+
+          p = out / 'js/cart-store.js'
+          s = p.read_text(encoding='utf-8')
+          s = s.replace('let cart = {},', 'let cart = load("pages-cart", {}),')
+          s = s.replace('function refresh() {', 'function refresh() { save("pages-cart", cart);')
+          s = s.replace('function fpSyncCartServer(action, id, qty) {', 'function fpSyncCartServer(action, id, qty) { return;')
+          s, count = re.subn(r'if\s*\(!window\.fpCustomer\)\s*\{.*?return false;\s*\}', '', s, count=1, flags=re.S)
+          assert count == 1, 'Cart login guard not found'
+          p.write_text(s, encoding='utf-8')
+
+          (out / 'js/pages-preview.js').write_text('''
+          // Static public preview. Never submit orders, personal details or payments.
+          const previewNote = "Static demo only. No account, order, payment or message is submitted.";
+          document.addEventListener("submit", event => {
+            if (event.target.id === "search-form") return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            const message = document.querySelector("#form-result, #fp-newsletter-msg");
+            if (message) message.textContent = previewNote;
+            else alert(previewNote);
+          }, true);
+          document.addEventListener("click", event => {
+            const button = event.target.closest("#check-pin-btn, #fp-toggle-auth");
+            if (button) {
+              event.preventDefault();
+              event.stopImmediatePropagation();
+              alert(previewNote);
+            }
+          }, true);
+          document.addEventListener("DOMContentLoaded", () => {
+            if (["checkout","account","contact","track"].includes(document.body.dataset.page)) {
+              const main = document.querySelector("#content");
+              if (main) {
+                const note = document.createElement("p");
+                note.className = "note";
+                note.textContent = previewNote;
+                main.prepend(note);
+              }
+            }
+            document.querySelectorAll('form:not(#search-form) input, form:not(#search-form) textarea').forEach(el => el.disabled = true);
+          });
+          ''', encoding='utf-8')
+          (out / '.nojekyll').touch()
+          assert (out / 'index.html').is_file()
+          assert (out / 'css/base.css').is_file()
+          assert not list(out.rglob('*.php'))
+          print('Static output:', len(list(out.glob('*.html'))), 'pages.')
+          PY
+          for file in $(find _site/js -name '*.js'); do node --check "$file"; done
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
